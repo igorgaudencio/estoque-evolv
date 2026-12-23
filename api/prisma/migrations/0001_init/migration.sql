@@ -1,0 +1,17 @@
+CREATE TYPE "ProductStatus" AS ENUM ('ACTIVE','INACTIVE');
+CREATE TYPE "MovementType" AS ENUM ('ENTRY','EXIT','ADJUSTMENT','SALE');
+CREATE TABLE "User" ("id" TEXT PRIMARY KEY,"email" TEXT NOT NULL UNIQUE,"passwordHash" TEXT NOT NULL,"createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE "Session" ("id" TEXT PRIMARY KEY,"userId" TEXT NOT NULL REFERENCES "User"("id") ON DELETE CASCADE,"tokenHash" TEXT NOT NULL UNIQUE,"expiresAt" TIMESTAMP(3) NOT NULL,"createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP);
+CREATE INDEX "Session_expiresAt_idx" ON "Session"("expiresAt");
+CREATE TABLE "Product" ("id" TEXT PRIMARY KEY,"name" VARCHAR(160) NOT NULL,"description" VARCHAR(2000) NOT NULL DEFAULT '',"quantity" INTEGER NOT NULL DEFAULT 0 CHECK ("quantity" >= 0),"cost" DECIMAL(14,2) NOT NULL CHECK ("cost" >= 0),"price" DECIMAL(14,2) NOT NULL CHECK ("price" >= 0),"status" "ProductStatus" NOT NULL DEFAULT 'ACTIVE',"lowStockThreshold" INTEGER NOT NULL DEFAULT 5 CHECK ("lowStockThreshold" >= 0),"createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,"updatedAt" TIMESTAMP(3) NOT NULL);
+CREATE INDEX "Product_name_idx" ON "Product"("name");
+CREATE TABLE "InventoryMovement" ("id" TEXT PRIMARY KEY,"productId" TEXT NOT NULL REFERENCES "Product"("id"),"type" "MovementType" NOT NULL,"quantity" INTEGER NOT NULL CHECK ("quantity" > 0),"delta" INTEGER NOT NULL CHECK ("delta" <> 0),"reason" VARCHAR(500) NOT NULL,"referenceId" TEXT,"actorId" TEXT,"createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP);
+CREATE INDEX "InventoryMovement_productId_createdAt_idx" ON "InventoryMovement"("productId","createdAt");
+CREATE INDEX "InventoryMovement_createdAt_idx" ON "InventoryMovement"("createdAt");
+CREATE TABLE "Sale" ("id" TEXT PRIMARY KEY,"buyer" VARCHAR(200) NOT NULL,"notes" VARCHAR(2000) NOT NULL DEFAULT '',"total" DECIMAL(14,2) NOT NULL CHECK ("total" >= 0),"costTotal" DECIMAL(14,2) NOT NULL CHECK ("costTotal" >= 0),"createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP);
+CREATE INDEX "Sale_createdAt_idx" ON "Sale"("createdAt");
+CREATE TABLE "SaleItem" ("id" TEXT PRIMARY KEY,"saleId" TEXT NOT NULL REFERENCES "Sale"("id"),"productId" TEXT NOT NULL REFERENCES "Product"("id"),"quantity" INTEGER NOT NULL CHECK ("quantity" > 0),"unitPrice" DECIMAL(14,2) NOT NULL CHECK ("unitPrice" >= 0),"unitCost" DECIMAL(14,2) NOT NULL CHECK ("unitCost" >= 0),"subtotal" DECIMAL(14,2) NOT NULL CHECK ("subtotal" >= 0));
+CREATE INDEX "SaleItem_productId_idx" ON "SaleItem"("productId");
+CREATE TABLE "AuditLog" ("id" TEXT PRIMARY KEY,"actorId" TEXT REFERENCES "User"("id"),"action" TEXT NOT NULL,"entity" TEXT NOT NULL,"entityId" TEXT NOT NULL,"details" JSONB,"createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP);
+CREATE INDEX "AuditLog_entity_entityId_idx" ON "AuditLog"("entity","entityId");
+CREATE INDEX "AuditLog_createdAt_idx" ON "AuditLog"("createdAt");

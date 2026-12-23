@@ -1,0 +1,22 @@
+# Nginx on the VPS host. Replace estoque.exemplo.com and install the certificate first.
+server {
+  listen 80;
+  server_name estoque.exemplo.com;
+  location /.well-known/acme-challenge/ { root /var/www/certbot; }
+  location / { return 301 https://$host$request_uri; }
+}
+server {
+  listen 443 ssl;
+  server_name estoque.exemplo.com;
+  ssl_certificate /etc/letsencrypt/live/estoque.exemplo.com/fullchain.pem;
+  ssl_certificate_key /etc/letsencrypt/live/estoque.exemplo.com/privkey.pem;
+  ssl_protocols TLSv1.2 TLSv1.3;
+  client_max_body_size 1m;
+  add_header Strict-Transport-Security "max-age=31536000" always;
+  location / {
+    proxy_pass http://127.0.0.1:8080;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-Proto https;
+    proxy_set_header X-Forwarded-For $remote_addr;
+  }
+}

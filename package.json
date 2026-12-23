@@ -1,0 +1,1 @@
+{"private":true,"scripts":{"build":"npm --prefix api run build && npm --prefix web run build","test":"npm --prefix api test"}}
